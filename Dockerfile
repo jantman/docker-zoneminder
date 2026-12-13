@@ -1,4 +1,4 @@
-FROM debian:13.6
+FROM debian:13.8
 
 ENV ZM_DB_HOST=mariadb
 ENV ZM_DB_NAME=zm
@@ -11,15 +11,15 @@ ENV TZ=America/New_York
 ARG DEBIAN_FRONTEND=noninteractive
 # Full Debian version string of the official ZoneMinder package, not just the upstream
 # version: the separator before the vendor suffix changed mid-series (1.38.0-trixie1 ..
-# 1.38.2-trixie1, then 1.38.3+trixie1, 1.38.4+trixie1), so it cannot be reconstructed.
-ARG ZM_VERSION=1.38.4+trixie1
+# 1.38.2-trixie1, then 1.38.3+trixie1 .. 1.38.6+trixie1), so it cannot be reconstructed.
+ARG ZM_VERSION=1.38.6+trixie1
 # zmeventnotificationNg (ES 7). A release tag of ZoneMinder/zmeventnotificationNg.
 # v7.0.30 released ZoneMinder/zmeventnotificationNg#49, which joins config zone
 # patterns onto ZM-imported zone geometry by name -- what lets objectconfig.yml drop
 # every hardcoded `coords:` line and set import_zm_zones: "yes". Images before
 # 1.38.4-jantman2 carried that commit as a fork pin; do not pin below v7.0.30.
-ARG ZMES_VERSION=v7.0.31
-ARG GO2RTC_VERSION=v1.9.14
+ARG ZMES_VERSION=v7.0.41
+ARG GO2RTC_VERSION=v1.10.0
 # pyzmNg publishes to PyPI under the name "pyzm"; the 2.x series is pyzmNg.
 # The [ml] extra brings shapely (zone polygons, required by pyzm.ml.filters), numpy,
 # Pillow, onnx and portalocker. Do NOT use [serve] or [full] - those pull inference
@@ -32,11 +32,11 @@ ARG GO2RTC_VERSION=v1.9.14
 # flat form fields and never sees a DetectorConfig. objectconfig.yml sets
 # first_intersecting to restore ES 6 zone resolution. Images before
 # 1.38.4-jantman2 carried that commit as a fork pin; do not pin below 2.5.2.
-ARG PYZM_VERSION=2.5.3
+ARG PYZM_VERSION=2.5.11
 # ES 7 removed animation/GIF generation; the consuming hook re-implements it via
 # Event.extract_frames(), which needs imageio.
-ARG IMAGEIO_VERSION=2.37.4
-ARG NEWRELIC_VERSION=13.4.0
+ARG IMAGEIO_VERSION=2.38.2
+ARG NEWRELIC_VERSION=14.4.0
 
 # Add the official ZoneMinder 1.38 repository -- Debian's own zoneminder package is 1.36.x
 # in trixie, forky and sid alike, so 1.38 comes only from here. Flat repo (trailing slash,

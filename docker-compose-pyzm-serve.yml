@@ -4,7 +4,7 @@ volumes:
 
 services:
   mariadb:
-    image: mariadb:11.8
+    image: mariadb:12.3
     restart: always
     command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW --default-time-zone=America/New_York
     volumes:
@@ -31,7 +31,7 @@ services:
   # port. Fine on the isolated compose network here; set PYZM_SERVE_AUTH and friends if you
   # expose port 5000 anywhere else.
   pyzm-serve:
-    image: ghcr.io/jantman/docker-pyzm-serve:v0.1.0
+    image: ghcr.io/jantman/docker-pyzm-serve:v0.3.0
     restart: always
     ports:
       - 5000:5000

@@ -266,6 +266,11 @@ hook:
   # A value of 0 (default) means there are no limits
   max_parallel_hooks: 0
 
+  # Seconds after which a still-running hook is killed (ES 7.0.34+). A hung hook
+  # otherwise blocks its event's fork forever and holds a max_parallel_hooks slot.
+  # A value of 0 (default) means no timeout.
+  #hook_timeout: 0
+
   # Shell script name here to be called every time an alarm is detected
   # the script will get passed $1=alarmEventID,  $2=alarmMonitorId
   # $3 monitor Name, $4 alarm cause

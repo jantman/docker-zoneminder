@@ -31,7 +31,7 @@ Versions looked up 2026-12-13.
 | docker/build-push-action | v6 | v7 | Inputs used here unchanged |
 | softprops/action-gh-release | v2 | v3 | Node 24 only |
 | docker-pyzm-serve (demo compose) | v0.1.0 | v0.3.0 | Ships pyzm 2.5.3; no newer gateway release exists |
-| MariaDB (demo compose) | 11.8 | 11.8 or 12.3 | **Open question 1.** Both are current LTS; ZM 1.38 on 12.x is undocumented |
+| MariaDB (demo compose) | 11.8 | 12.3 | Latest LTS. ZM 1.38 on 12.x is undocumented, so Milestone 2 is the evidence |
 
 ### Behaviour changes that reach a running deployment
 
@@ -58,6 +58,22 @@ These come with the bumps and are not optional. They are what the soak is for.
 - Schema: 1.38.5 adds an index on `Sessions.access` and renames the `onvif` control module to
   `ONVIF`. The entrypoint's existing `zmupdate.pl` call applies it.
 
+### Known unfixed: GHSA-wgcm-2239-xjqc (Filter AutoExecute RCE)
+
+Found 2026-12-13 while planning. **1.38.6 does not fix it.** The advisory
+([GHSA-wgcm-2239-xjqc](https://github.com/ZoneMinder/zoneminder/security/advisories/GHSA-wgcm-2239-xjqc),
+CVE-2026-72556, critical) lets any user with Events=View run OS commands as the web user, by
+submitting a temporary filter with `AutoExecute=1`. The fix first shipped for it never took
+effect (`Filter::canEdit()` called a `ZM\User::canEdit()` that did not exist and came back
+truthy), so the advisory was updated on 2026-10-08 to "vulnerable <= 1.38.6, patched in
+1.38.7". 1.38.7 is not released as of this writing; `release-1.38` is 219 commits past the
+1.38.6 tag and zmrepo's newest package is `1.38.6+trixie1`.
+
+1.38.6 is still worth shipping: 1.38.5 fixed the default-`ZM_AUTH_HASH_SECRET` and
+low-privilege-token issues that would turn this into an unauthenticated RCE, plus 17 others.
+What remains needs a valid login with Events=View. This image does not carry a backport; the
+follow-up is a 1.38.7 bump when it is released.
+
 ## Implementation Plan
 
 Commit prefix: `Update 1.38.6 - {Milestone}.{Task}`.
@@ -66,9 +82,10 @@ Commit prefix: `Update 1.38.6 - {Milestone}.{Task}`.
 
 - **1.1** `Dockerfile`: `FROM debian:13.8`; bump the six `ARG`s per the table; extend the
   `ZM_VERSION` comment's version list.
-- **1.2** `.github/workflows/build.yml` and `release.yml`: bump the five actions.
-- **1.3** `docker-compose-pyzm-serve.yml`: `docker-pyzm-serve` v0.1.0 → v0.3.0. MariaDB per
-  open question 1.
+- **1.2** `.github/workflows/build.yml` and `release.yml`: bump the five actions, and
+  give `release.yml`'s checkout `fetch-depth: 0`.
+- **1.3** `docker-compose-pyzm-serve.yml`: `docker-pyzm-serve` v0.1.0 → v0.3.0. MariaDB 11.8 → 12.3 in both
+  compose files.
 - **1.4** Example configs, following upstream's own example changes:
   - `objectconfig.EXAMPLE.yml`: drop `max_size: 800` from the dlib face entry (upstream
     removed it in 7.0.39; downscaling shrinks faces below what dlib finds).
@@ -102,7 +119,7 @@ Not covered locally: real object detection through a gateway. That is the soak.
   `ghcr.io/jantman/docker-zoneminder:pr<N>-soak`, created with
   `docker buildx imagetools create` from the digest the PR build pushed.
 - **3.3** Point the deployment's `zm_image` at the soak tag (in the Puppet repo, not here)
-  and run for a day or two. **Open question 3** covers who makes that change.
+  and run for a day or two. Jason makes that change.
 - **3.4** Soak checklist: events record; detections arrive with correct zone names; the
   hole-zone change does not drop wanted detections; detection latency against the 2.5.3
   gateway is unchanged; push notifications fire; es_rules windows behave; live view works;
@@ -117,19 +134,18 @@ Not covered locally: real object detection through a gateway. That is the soak.
 - **4.2** Move this document to `docs/features/completed/`.
 - **4.3** After the soak passes and the PR merges: tag `main` as `1.38.6-jantman1`.
 
-## Open questions
+## Decisions (2026-12-13)
 
-1. **MariaDB in the demo compose files.** Stay on 11.8 (LTS to 2028-06, known good), or move
-   to 12.3 (LTS to 2029-06, "latest", but ZoneMinder on 12.x is not documented anywhere)?
-   Either way it only affects the demo compose files, not the image.
-2. **`release.yml` changelog.** It runs `git tag` / `git log` after a default depth-1
-   checkout, so the "previous tag" lookup finds nothing: the `1.38.4-jantman3` release body
-   reads "Changelog: Initial release." Adding `fetch-depth: 0` would fix it. Not part of a version bump; include it here or leave it?
-3. **Soak deployment.** Who changes `zm_image` in the Puppet repo and applies it?
+1. MariaDB in the demo compose files moves to 12.3.
+2. `release.yml` gets `fetch-depth: 0` in this PR; its changelog step found no previous tag
+   on a depth-1 checkout, and the `1.38.4-jantman3` release body reads "Initial release."
+3. Jason changes `zm_image` in the Puppet repo himself for the soak.
+4. `docker-pyzm-serve` is also Jason's project and can be updated if the 2.5.11-client /
+   2.5.3-gateway mix turns out to matter.
 
 ## Progress
 
-- [ ] Milestone 1: Version updates
+- [x] Milestone 1: Version updates (2026-12-13). `docker buildx build` on Debian 13.8 succeeded; the build-time smoke test passed unmodified and reported pyzm 2.5.11 and ES 7.0.41.
 - [ ] Milestone 2: Local verification
 - [ ] Milestone 3: PR and soak
 - [ ] Milestone 4: Acceptance Criteria
