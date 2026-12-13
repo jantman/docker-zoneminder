@@ -178,6 +178,17 @@ Not covered locally: real object detection through a gateway. That is the soak.
     validates `Monitor[Device]` on API create even for Ffmpeg monitors; a `/dev/video0`
     placeholder satisfies it.
 - [ ] Milestone 3: PR and soak
+  - [x] 3.1 [PR #27](https://github.com/jantman/docker-zoneminder/pull/27) opened 2026-12-13;
+    the `build` check passed on commit `3578593`.
+  - [ ] 3.2 Soak tag. The PR build is
+    `ghcr.io/jantman/docker-zoneminder@sha256:338196af99171bbbe34c7b58e1291d9df49990969bdb42cbb95ffd88f0710315`
+    (pulled by digest and confirmed: zoneminder 1.38.6+trixie1, pyzm 2.5.11, ES 7.0.41,
+    go2rtc 1.10.0). Creating `pr27-soak` from the workstation failed with 401; the local
+    Docker login has no package-write access to GHCR. Either pin the digest directly, or
+    create the tag from a session that is logged in:
+    `docker buildx imagetools create -t ghcr.io/jantman/docker-zoneminder:pr27-soak ghcr.io/jantman/docker-zoneminder@sha256:338196af99171bbbe34c7b58e1291d9df49990969bdb42cbb95ffd88f0710315`
+  - [ ] 3.3 Deployment pointed at the soak image (Jason)
+  - [ ] 3.4 Soak checklist
 - [ ] Milestone 4: Acceptance Criteria
   - [x] 4.1 `README.md` and `CLAUDE.md` updated (2026-12-13), including the README's go2rtc
     note: the `/api` suffix on `GO2RTC_PATH` is optional from 1.38.5.
