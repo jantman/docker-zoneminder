@@ -146,9 +146,43 @@ Not covered locally: real object detection through a gateway. That is the soak.
 ## Progress
 
 - [x] Milestone 1: Version updates (2026-12-13). `docker buildx build` on Debian 13.8 succeeded; the build-time smoke test passed unmodified and reported pyzm 2.5.11 and ES 7.0.41.
-- [ ] Milestone 2: Local verification
+- [x] Milestone 2: Local verification (2026-12-13), `docker-zoneminder:dev` at commit `ef675c2`,
+  MariaDB 12.3.4, with a synthetic RTSP camera (ffmpeg `testsrc2` behind a second go2rtc).
+  - **2.1 Fresh install: pass.** Empty database and bind mount. Schema created at 1.38.6,
+    `ZM_OPT_FFMPEG=1`, `/api/host/getVersion.json` reports 1.38.6, all `zmdc` daemons up,
+    cache-busted assets served 200 from a `www-data`-owned `cache/`, go2rtc 1.10.0 answering
+    on 1984. With `ZM_OPT_USE_EVENTNOTIFICATION=1`, ES 7.0.41 listened on 9000 and ran the
+    hook on each motion event.
+  - **2.2 Upgrade: pass.** The released `1.38.4-jantman3` was run first on a fresh bind mount
+    and database, given the same monitor, zone and ES config, and left to record events. The
+    new image was then started on the same mount and database. `zmupdate.pl` went 1.38.4 →
+    1.38.5 → 1.38.6 (`Sessions_access_idx` present, Controls rows now `ONVIF`); capture
+    resumed at 10 fps; a new event recorded; ES came back on 9000; go2rtc streams
+    re-registered; console, watch, events, montage, options, filter and log views all
+    returned 200. The `Logs` table was truncated before the swap and afterwards held only the
+    rows the baseline also produced (below). Directory ownership under the mount was unchanged.
+    `zmupdate.pl -f` printed "Generated a new ZM_AUTH_HASH_SECRET": the baseline still had
+    the shipped default, so **a deployment on the default secret gets it rotated at first
+    start**, as predicted above.
+  - **2.3 Live view: pass.** In Chrome, the watch view of a Go2RTC-enabled monitor played
+    through go2rtc's `<video-stream>` element: 640x360, `readyState` 4, `currentTime`
+    advancing in real time, no console errors.
+  - **2.4 pyzm: pass.** `dateparser` and `mysql.connector` are absent, PyMySQL is present,
+    and nothing in the hook log mentions any of the three.
+  - **Not a regression:** the hook logged "Error running YOLO ONNX" / "DLIB face recognition"
+    on both images. `objectconfig.EXAMPLE.yml` as shipped asks for local models, and this
+    image has none by design. The released image logs the same two errors, worded "Error
+    loading model". Real detection through a gateway is untested locally; that is the soak.
+  - **Test-setup notes, for next time:** the example `zmeventnotification.yml` cannot start
+    the ES unmodified (SSL on with placeholder cert paths), on either image. And 1.38.5+
+    validates `Monitor[Device]` on API create even for Ffmpeg monitors; a `/dev/video0`
+    placeholder satisfies it.
 - [ ] Milestone 3: PR and soak
 - [ ] Milestone 4: Acceptance Criteria
+  - [x] 4.1 `README.md` and `CLAUDE.md` updated (2026-12-13), including the README's go2rtc
+    note: the `/api` suffix on `GO2RTC_PATH` is optional from 1.38.5.
+  - [ ] 4.2 Move this document to `completed/` (after the soak, before merge)
+  - [ ] 4.3 Tag `1.38.6-jantman1` (after merge)
 
 Planning notes: a trial build with all six `ARG`s overridden on the command line (base still
 13.6, no files changed) was run during planning to check the set resolves together. It built,

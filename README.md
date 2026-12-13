@@ -6,13 +6,13 @@ Modern, best-practices Debian-based Zoneminder container
 
 **IMPORTANT:** This is a personal project only. PRs are accepted, but this is not supported and "issues" will likely not be fixed or responded to. This is only for people who understand the details of everything invovled, sorry.
 
-This repo attempts to provide a modern, best-practices Docker image for current ZoneMinder versions, using a current Debian version base. The image provides ZoneMinder 1.38.4 (installed from the [official ZoneMinder Debian packages](https://zmrepo.zoneminder.com/debian/release-1.38)) on Debian 13 (Trixie) with Apache + PHP 8.4, and includes [go2rtc](https://github.com/AlexxIT/go2rtc) for WebRTC/MSE/HLS live streaming. It requires an external MySQL/MariaDB server (the example docker-compose files use MariaDB 11.8 LTS). The image is vehemently NOT auto-updating, as doing so in a Docker image is a mortal sin. If you want to update, then pull a newer tag.
+This repo attempts to provide a modern, best-practices Docker image for current ZoneMinder versions, using a current Debian version base. The image provides ZoneMinder 1.38.6 (installed from the [official ZoneMinder Debian packages](https://zmrepo.zoneminder.com/debian/release-1.38)) on Debian 13 (Trixie) with Apache + PHP 8.4, and includes [go2rtc](https://github.com/AlexxIT/go2rtc) for WebRTC/MSE/HLS live streaming. It requires an external MySQL/MariaDB server (the example docker-compose files use MariaDB 12.3 LTS). The image is vehemently NOT auto-updating, as doing so in a Docker image is a mortal sin. If you want to update, then pull a newer tag.
 
 **NOTE:** If you want to use the event server, then you'll need to mount the appropriate configuration files in to the image at ``/etc/zm/es_rules.yml``, ``/etc/zm/zmeventnotification.yml``, ``/etc/zm/objectconfig.yml``, and ``/etc/zm/secrets.yml``; examples are included in this repo. These are YAML as of ES 7 — see [Upgrading the Event Server from 6.x to 7.x](#upgrading-the-event-server-from-6x-to-7x) if you are coming from an older image.
 
 In addition, the output of `mod_status` is exposed at `/server-status`.
 
-**go2rtc:** The image includes go2rtc for modern WebRTC streaming. To use it, set `ZM_GO2RTC_PATH` in ZoneMinder Options → System to the externally-reachable URL of the go2rtc API (e.g., `http://<your-docker-host>:1984/api`). The `/api` suffix is required. Then enable "Go2RTC Live Stream" on individual monitors. Ports 1984 (API/WebSocket) and 8555 (WebRTC) are exposed.
+**go2rtc:** The image includes go2rtc for modern WebRTC streaming. To use it, set `ZM_GO2RTC_PATH` in ZoneMinder Options → System to the externally-reachable URL of the go2rtc API (e.g., `http://<your-docker-host>:1984/api`). Then enable "Go2RTC Live Stream" on individual monitors. Ports 1984 (API/WebSocket) and 8555 (WebRTC) are exposed.
 
 ## Usage
 
@@ -89,7 +89,7 @@ A detailed analysis of the changes from 1.36.33 to 1.38.0 can be seen in [docs/u
 
 ## Upgrading the Event Server from 6.x to 7.x
 
-Images up to and including `1.38.3-jantman1` shipped [zmeventnotification](https://github.com/ZoneMinder/zmeventnotification) 6.1.29 and the `pyzm` Python library, both of which are archived upstream. Newer images ship [zmeventnotificationNg](https://github.com/ZoneMinder/zmeventnotificationNg) 7.0.31 and [pyzmNg](https://github.com/ZoneMinder/pyzmNg) 2.5.3 (published to PyPI as `pyzm`). The `1.38.4-jantman1-fork` image shipped *forks* of both, pinned by SHA, carrying PRs that were then unmerged; those PRs are now released upstream and later images ship the upstream releases.
+Images up to and including `1.38.3-jantman1` shipped [zmeventnotification](https://github.com/ZoneMinder/zmeventnotification) 6.1.29 and the `pyzm` Python library, both of which are archived upstream. Newer images ship [zmeventnotificationNg](https://github.com/ZoneMinder/zmeventnotificationNg) 7.0.41 and [pyzmNg](https://github.com/ZoneMinder/pyzmNg) 2.5.11 (published to PyPI as `pyzm`). The `1.38.4-jantman1-fork` image shipped *forks* of both, pinned by SHA, carrying PRs that were then unmerged; those PRs are now released upstream and later images ship the upstream releases.
 
 This is a breaking change for your configuration; the image itself ships no config, so nothing migrates automatically.
 
@@ -114,12 +114,12 @@ The image is deliberately CPU-only and contains no CUDA, no GPU libraries, and n
 
 ## Enabling go2rtc (WebRTC Live Streaming)
 
-The image includes [go2rtc](https://github.com/AlexxIT/go2rtc) v1.9.14 for modern WebRTC/MSE/HLS live streaming, replacing the older Janus and RTSP2Web methods. go2rtc runs automatically as an s6 service inside the container.
+The image includes [go2rtc](https://github.com/AlexxIT/go2rtc) v1.10.0 for modern WebRTC/MSE/HLS live streaming, replacing the older Janus and RTSP2Web methods. go2rtc runs automatically as an s6 service inside the container.
 
 ### Setup
 
 1. In the ZoneMinder web UI, go to **Options → System**.
-2. Set **GO2RTC_PATH** to the externally-reachable URL of the go2rtc API: `http://<your-docker-host>:1984/api`. The `/api` suffix is required — ZoneMinder appends `/streams` and `/ws` to this path. This URL must be reachable from the browser, not just from inside the container.
+2. Set **GO2RTC_PATH** to the externally-reachable URL of the go2rtc API: `http://<your-docker-host>:1984/api`. As of ZoneMinder 1.38.5 the `/api` suffix is optional; earlier versions required it. This URL must be reachable from the browser, not just from inside the container.
 3. Save the settings.
 4. On each monitor, set the live stream type to **Go2RTC**.
 
@@ -136,7 +136,7 @@ The image includes [go2rtc](https://github.com/AlexxIT/go2rtc) v1.9.14 for moder
 - Verify go2rtc is running: `curl http://localhost:1984/api` should return a JSON response with the go2rtc version.
 - Check registered streams: `curl http://localhost:1984/api/streams` — after configuring GO2RTC_PATH and enabling Go2RTC on a monitor, you should see the monitor's stream listed here. If it returns `{}`, streams are not being registered (see below).
 - The go2rtc web UI is available at `http://localhost:1984/` for debugging stream issues.
-- **"Go2RTC loading" with no video:** Make sure `GO2RTC_PATH` ends with `/api`. ZoneMinder appends `/streams` to this URL, so without the `/api` suffix it hits the wrong go2rtc endpoint and streams silently fail to register. After fixing the URL, restart ZoneMinder (`zmpkg.pl restart` inside the container) to re-register streams.
+- **"Go2RTC loading" with no video:** On images older than ZoneMinder 1.38.5, make sure `GO2RTC_PATH` ends with `/api`; there ZoneMinder appends `/streams` to this URL, so without the suffix it hits the wrong go2rtc endpoint and streams silently fail to register. After fixing the URL, restart ZoneMinder (`zmpkg.pl restart` inside the container) to re-register streams.
 
 ## Development
 
