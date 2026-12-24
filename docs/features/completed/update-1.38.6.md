@@ -177,22 +177,40 @@ Not covered locally: real object detection through a gateway. That is the soak.
     the ES unmodified (SSL on with placeholder cert paths), on either image. And 1.38.5+
     validates `Monitor[Device]` on API create even for Ffmpeg monitors; a `/dev/video0`
     placeholder satisfies it.
-- [ ] Milestone 3: PR and soak
+- [x] Milestone 3: PR and soak (2026-12-24)
   - [x] 3.1 [PR #27](https://github.com/jantman/docker-zoneminder/pull/27) opened 2026-12-13;
     the `build` check passed on commit `3578593`.
-  - [ ] 3.2 Soak tag. The PR build is
+  - [x] 3.2 Soak tag: not created; the deployment pinned the digest directly. The PR build is
     `ghcr.io/jantman/docker-zoneminder@sha256:338196af99171bbbe34c7b58e1291d9df49990969bdb42cbb95ffd88f0710315`
     (pulled by digest and confirmed: zoneminder 1.38.6+trixie1, pyzm 2.5.11, ES 7.0.41,
     go2rtc 1.10.0). Creating `pr27-soak` from the workstation failed with 401; the local
     Docker login has no package-write access to GHCR. Either pin the digest directly, or
     create the tag from a session that is logged in:
     `docker buildx imagetools create -t ghcr.io/jantman/docker-zoneminder:pr27-soak ghcr.io/jantman/docker-zoneminder@sha256:338196af99171bbbe34c7b58e1291d9df49990969bdb42cbb95ffd88f0710315`
-  - [ ] 3.3 Deployment pointed at the soak image (Jason)
-  - [ ] 3.4 Soak checklist
-- [ ] Milestone 4: Acceptance Criteria
+  - [x] 3.3 Deployment pointed at the soak image by digest (Jason, 2026-12-13).
+  - [x] 3.4 Soak checklist, checked 2026-12-24 after 11 days:
+    - **Events and zone names: pass.** All 14 live monitors capturing and events recording.
+      In sampled runs from all 6 detection monitors, zone names, order and patterns match the
+      old image.
+    - **Hole zones: pass.** All 31 zones are Active; no Inactive or Privacy zone appears in a
+      `zone_summary:` line since the swap.
+    - **Detection latency against the 2.5.3 gateway: pass.** Mean gateway call 0.90 s, against
+      0.88 s over the 10 days before; daily means stay within the earlier range.
+    - **Push notifications: pass.** About 1,189 sent, one Pushover read timeout.
+    - **es_rules windows: not tested.** The deployment does not configure `es_rules`.
+    - **Live view: pass.** go2rtc returned H.264 for all 14 streams, and Jason confirmed it
+      plays in a browser.
+    - **`Logs` table: one new warning, accepted by Jason.** `Zone X: N blobs in one frame.
+      Zone settings may be too sensitive.` logs roughly 2,000-13,000 times a day across 6
+      monitors. 1.38.5/1.38.6 rewrote blob labelling in `zm_zone.cpp` and now warns whenever
+      a zone passes a fixed blob count. No other new recurring WRN/ERR was found.
+    - **API users: pass for what was tested.** The Prometheus exporter works and the API
+      endpoints queried respond. `ZM_OPT_USE_AUTH` is off there, so the auth-secret rotation
+      and the tighter permissions were not exercised.
+- [ ] Milestone 4: Acceptance Criteria (only the release tag remains)
   - [x] 4.1 `README.md` and `CLAUDE.md` updated (2026-12-13), including the README's go2rtc
     note: the `/api` suffix on `GO2RTC_PATH` is optional from 1.38.5.
-  - [ ] 4.2 Move this document to `completed/` (after the soak, before merge)
+  - [x] 4.2 Moved this document to `completed/` (2026-12-24)
   - [ ] 4.3 Tag `1.38.6-jantman1` (after merge)
 
 Planning notes: a trial build with all six `ARG`s overridden on the command line (base still
