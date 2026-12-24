@@ -4,16 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Docker image for ZoneMinder 1.38.4 (video surveillance) on Debian 13 (Trixie), using Apache + PHP 8.4. ZoneMinder is installed from the official ZoneMinder Debian packages (`zmrepo.zoneminder.com`); Debian's own `zoneminder` package is 1.36.x and is not usable here. Requires an external MySQL/MariaDB database (not bundled). Includes the ZM Event Notification Server (ZMES) — zmeventnotificationNg 7.0.31 with pyzmNg 2.5.3 — for event-driven object detection via WebSocket on port 9000, and go2rtc for WebRTC/MSE/HLS live streaming. This is a personal WIP project (MIT license).
+Docker image for ZoneMinder 1.38.6 (video surveillance) on Debian 13 (Trixie), using Apache + PHP 8.4. ZoneMinder is installed from the official ZoneMinder Debian packages (`zmrepo.zoneminder.com`); Debian's own `zoneminder` package is 1.36.x and is not usable here. Requires an external MySQL/MariaDB database (not bundled). Includes the ZM Event Notification Server (ZMES) — zmeventnotificationNg 7.0.41 with pyzmNg 2.5.11 — for event-driven object detection via WebSocket on port 9000, and go2rtc for WebRTC/MSE/HLS live streaming. This is a personal WIP project (MIT license).
 
-Both ZMES and `pyzm` are pinned to upstream releases: `ZMES_VERSION=v7.0.31` (a git tag)
-and `PYZM_VERSION=2.5.3` (PyPI). Two upstream fixes this deployment depends on set a
+Both ZMES and `pyzm` are pinned to upstream releases: `ZMES_VERSION=v7.0.41` (a git tag)
+and `PYZM_VERSION=2.5.11` (PyPI). They move together: the ZMES hook's `setup.py` requires
+`pyzm[ml]>=2.5.11`, so pinning pyzm lower makes pip upgrade it behind the pin. Two upstream fixes this deployment depends on set a
 floor under those pins — **do not pin below them**:
 
 | Component | Floor | Why |
 |---|---|---|
 | zmeventnotificationNg | `v7.0.30` | [#49](https://github.com/ZoneMinder/zmeventnotificationNg/pull/49) joins config zone patterns onto ZM zone geometry by name, so `objectconfig.yml` can drop every `coords:` and set `import_zm_zones: "yes"` |
-| pyzmNg | `2.5.2` | [#69](https://github.com/ZoneMinder/pyzmNg/pull/69) `zone_match_strategy`, which `objectconfig.yml` sets to `first_intersecting` to restore ES 6 zone resolution. Zone filtering runs here, client-side in `pyzm.ml.filters`, not in the gateway |
+| pyzmNg | `2.5.2` | [#69](https://github.com/ZoneMinder/pyzmNg/pull/69) `zone_match_strategy`, which `objectconfig.yml` sets to `first_intersecting` to restore ES 6 zone resolution. Zone filtering runs here, client-side in `pyzm.ml.zone_filter` (re-exported by `pyzm.ml.filters`), not in the gateway |
 
 Images `1.38.4-jantman1-fork` and earlier built these two commits from forks pinned by SHA,
 and carried the `-fork` version suffix; that is over, and releases from here on drop the
@@ -30,7 +31,7 @@ ZoneMinder itself comes from the `zmrepo` flat repository
 (`deb https://zmrepo.zoneminder.com/debian/release-1.38 trixie/`), pinned to an exact
 version by `ARG ZM_VERSION`. Four things about that are easy to get wrong:
 
-- **`ZM_VERSION` is the full Debian version string**, `1.38.4+trixie1`, not `1.38.4`. The
+- **`ZM_VERSION` is the full Debian version string**, `1.38.6+trixie1`, not `1.38.6`. The
   separator before the vendor suffix changed mid-series (`1.38.2-trixie1`, then
   `1.38.3+trixie1`), so it cannot be reconstructed from the upstream version.
 - **The package would pull systemd and rsyslog** through `policykit-1 | pkexec` and
@@ -85,7 +86,7 @@ There is no automated test suite. Verification is manual: build the image and ru
 
 ### Container Internals
 
-- **Base:** Debian 13.6 (Trixie) with ZoneMinder 1.38.4 from the `zmrepo` package `1.38.4+trixie1`
+- **Base:** Debian 13.8 (Trixie) with ZoneMinder 1.38.6 from the `zmrepo` package `1.38.6+trixie1`
 - **Build:** Single-stage Dockerfile — adds the zmrepo apt source (key pinned by fingerprint, scoped with `signed-by`), installs `zoneminder=${ZM_VERSION}`, then layers ZMES, pyzm and go2rtc on top
 - **Event server:** `zmeventnotification.pl` in `/usr/bin`, its `ZmEventNotification::*` Perl modules in `/usr/share/perl5/ZmEventNotification/`, hook scripts and the Pushover plugin in `/var/lib/zmeventnotification/bin/`
 - **Process supervision:** s6 (`s6-svscan`) manages multiple services:
