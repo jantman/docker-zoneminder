@@ -207,11 +207,11 @@ Not covered locally: real object detection through a gateway. That is the soak.
     - **API users: pass for what was tested.** The Prometheus exporter works and the API
       endpoints queried respond. `ZM_OPT_USE_AUTH` is off there, so the auth-secret rotation
       and the tighter permissions were not exercised.
-- [ ] Milestone 4: Acceptance Criteria (only the release tag remains)
+- [x] Milestone 4: Acceptance Criteria
   - [x] 4.1 `README.md` and `CLAUDE.md` updated (2026-12-13), including the README's go2rtc
     note: the `/api` suffix on `GO2RTC_PATH` is optional from 1.38.5.
   - [x] 4.2 Moved this document to `completed/` (2026-12-24)
-  - [ ] 4.3 Tag `1.38.6-jantman1` (after merge)
+  - [x] 4.3 Tagged `1.38.6-jantman1` (2026-12-24)
 
 Planning notes: a trial build with all six `ARG`s overridden on the command line (base still
 13.6, no files changed) was run during planning to check the set resolves together. It built,
